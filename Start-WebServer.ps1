@@ -13,6 +13,9 @@ param(
     [switch]$OpenBrowser = $true
 )
 
+# Resolve the folder being served once, so every request can be checked against it
+$Root = [System.IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Path -ErrorAction Stop).Path).TrimEnd('\', '/')
+
 # Create HTTP listener
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add("http://localhost:$Port/")
@@ -20,7 +23,7 @@ $listener.Start()
 
 $url = "http://localhost:$Port"
 Write-Host "Web server started at: $url" -ForegroundColor Green
-Write-Host "Serving files from: $Path" -ForegroundColor Yellow
+Write-Host "Serving files from: $Root" -ForegroundColor Yellow
 Write-Host "Press Ctrl+C to stop" -ForegroundColor Red
 
 # Auto-open browser if requested (Corporate-Safe Methods Only)
@@ -107,11 +110,14 @@ try {
         $requestedPath = $request.Url.LocalPath.TrimStart('/')
         if ($requestedPath -eq "") { $requestedPath = "index.html" }
         
-        $filePath = Join-Path $Path $requestedPath
+        # Build the full path and refuse anything that escapes the served folder
+        # (for example "..\" sequences), so only files under $Root can be read.
+        $filePath = [System.IO.Path]::GetFullPath((Join-Path $Root $requestedPath))
+        $insideRoot = $filePath.StartsWith($Root + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)
         
         Write-Host "Request: $($request.HttpMethod) $($request.Url.LocalPath)" -ForegroundColor Cyan
         
-        if (Test-Path $filePath -PathType Leaf) {
+        if ($insideRoot -and (Test-Path -LiteralPath $filePath -PathType Leaf)) {
             # File exists - serve it
             $content = [System.IO.File]::ReadAllBytes($filePath)
             $response.ContentLength64 = $content.Length

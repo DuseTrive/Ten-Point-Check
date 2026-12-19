@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local notes and secrets
+.env
+.env.*
+*.local.*
+*.log
+
+# Real asset exports must not be published (this repo is public and deployed to Pages)
+*.csv
+*.xlsx

@@ -237,7 +237,7 @@ setTimeout(() => {
                 decision = "Waiting for device";
                 explanation_text = "Enter device information to begin assessment";
                 cssClass = "decision-waiting";
-            } else if (score >= 10 && primaryScore >= 6 && secondaryScore >= 2) {
+            } else if (score >= 10 && primaryScore >= 6 && secondaryScore >= 2 && passesHardwareTesting && isReasonableCondition) {
                 decision = "REUSE";
                 explanation_text = "Device meets all criteria for continued use";
                 cssClass = "decision-reuse";

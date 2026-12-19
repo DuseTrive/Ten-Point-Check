@@ -78,7 +78,7 @@ class EnhancedClipboardManager {
 
     // Copy as formatted HTML table (best for Word, Excel, etc.)
     async copyAsTable(data) {
-        const htmlTable = this.generateHTMLTable(data);
+        const htmlTable = this.generateHTMLTable(this.escapeData(data));
         const plainText = this.generatePlainTable(data);
 
         try {
@@ -311,7 +311,8 @@ FINAL RESULTS:
     }
 
     // Copy as detailed report (comprehensive format)
-    async copyAsDetailedReport(data) {
+    async copyAsDetailedReport(rawData) {
+        const data = this.escapeData(rawData);
         const detailedHtml = `
 <div style="font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px;">
     <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 10px 10px 0 0; text-align: center;">
@@ -368,7 +369,7 @@ FINAL RESULTS:
     </div>
 </div>`;
 
-        const detailedText = this.generatePlainTable(data);
+        const detailedText = this.generatePlainTable(rawData);
 
         try {
             await navigator.clipboard.write([
@@ -388,6 +389,22 @@ FINAL RESULTS:
     }
 
     // Helper functions
+    // Escape every collected value before it goes into the HTML clipboard formats,
+    // so typed text (serial, asset tag, model) cannot inject markup into Word/Outlook.
+    escapeData(data) {
+        const escape = (value) => String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        const safe = {};
+        for (const [key, value] of Object.entries(data)) {
+            safe[key] = value === null ? null : escape(value);
+        }
+        return safe;
+    }
+
     getWarrantyLink(brand, serialNumber) {
         const brandKey = Object.keys(this.warrantyLinks).find(key => 
             brand.toLowerCase().includes(key.toLowerCase())
@@ -396,7 +413,7 @@ FINAL RESULTS:
         if (brandKey) {
             const baseUrl = this.warrantyLinks[brandKey];
             if (brand.toLowerCase().includes('dell') && serialNumber !== 'N/A') {
-                return `${baseUrl}${serialNumber}`;
+                return `${baseUrl}${encodeURIComponent(serialNumber.trim())}`;
             }
             return baseUrl;
         }
@@ -404,7 +421,7 @@ FINAL RESULTS:
     }
 
     getDecisionColor(decision) {
-        switch (decision.toLowerCase()) {
+        switch (decision.trim().toLowerCase()) {
             case 'reuse': return '#28a745';
             case 'donate': return '#ffc107';
             case 'e-waste': return '#dc3545';
@@ -413,7 +430,7 @@ FINAL RESULTS:
     }
 
     getDecisionEmoji(decision) {
-        switch (decision.toLowerCase()) {
+        switch (decision.trim().toUpperCase()) {
             case 'REUSE': return '✅';
             case 'DONATE': return '🎁';
             case 'E-WASTE': return '🗑️';

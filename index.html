@@ -7,7 +7,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style/styles.css">
     <link rel="shortcut icon" href="icon/logo.png" type="image/png">
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://unpkg.com/lucide@1.94.0/dist/umd/lucide.js" integrity="sha384-w3gGQnmtLGuDtL06M42Oa4tXTX50BsyZ3sqTziVuxdvL5wyqaoeURHYLEBFi/jZN" crossorigin="anonymous"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
     <style>
         .pixel-background {
@@ -408,8 +408,7 @@
         // Initialize Lucide icons
         lucide.createIcons();
         
-        // Initialize clipboard manager
-        const clipboardManager = new ClipboardManager();
+        // The clipboard manager is created in script/clipboard-manager.js (enhancedClipboard).
         
         // Pixel Background Animation
         document.addEventListener('DOMContentLoaded', () => {

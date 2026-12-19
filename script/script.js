@@ -365,7 +365,7 @@ function updateDecision(score, primaryScore, secondaryScore, fields) {
         explanation_text = "Enter device information to begin assessment";
         cssClass = "decision-waiting";
         console.log('  ✅ Decision: WAITING (empty fields)');
-    } else if (score >= 10 && primaryScore >= 6 && secondaryScore >= 2) {
+    } else if (score >= 10 && primaryScore >= 6 && secondaryScore >= 2 && passesHardwareTesting && isReasonableCondition) {
         decision = "REUSE";
         explanation_text = "Device meets all criteria for continued use";
         cssClass = "decision-reuse";
