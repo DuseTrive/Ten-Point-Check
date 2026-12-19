@@ -1,249 +1,126 @@
-# 📊 Device Assessment Tool - 10 Point Check
+<p align="center">
+  <img src="docs/assets/header.gif" alt="Ten-Point Check" width="900">
+</p>
 
-![GIF](https://media3.giphy.com/media/v1.Y2lkPTc5MGI3NjExOHR3djN6eDJlZmN3eHBuYmdseDh5N2s4OHZna3F5ZnZ2MDY3NDdhdCZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/3oKIPnAiaMCws8nOsE/giphy.gif)
+<p align="center">
+  <img alt="HTML/CSS/JS" src="https://img.shields.io/badge/web-HTML%20%7C%20CSS%20%7C%20JS-b14dff">
+  <img alt="PowerShell" src="https://img.shields.io/badge/tools-PowerShell%205.1-5391FE?logo=powershell&logoColor=white">
+  <img alt="GitHub Pages" src="https://img.shields.io/badge/hosted-GitHub%20Pages-222">
+  <img alt="Status" src="https://img.shields.io/badge/status-active-brightgreen">
+</p>
 
-A comprehensive web application for evaluating laptop/PC devices using a standardized 10-point assessment system with integrated database management.
+# Ten-Point Check: device assessment tool
 
-Accesses via: https://dusetrive.github.io/Ten-Point-Check/
+A static web page that scores a used laptop or PC on hardware tests, specification, physical condition, warranty and age, then recommends **REUSE**, **DONATE** or **E-WASTE**. Model years come from a small JSON list that you edit with a Windows Forms tool.
 
-## 🎯 **Project Overview**
+Live page: https://dusetrive.github.io/Ten-Point-Check/
 
-This tool helps assess devices for **REUSE**, **DONATE**, or **E-WASTE** decisions based on:
-- Hardware condition and functionality
-- Specifications vs Standard Operating Environment (SOE)
-- Device age and warranty status
-- Physical condition assessment
+<p align="center">
+  <img src="docs/assets/usage.gif" alt="Commands to run the tool locally" width="900">
+</p>
 
-## 📁 **Project Structure**
+## What it does
+
+- **Device details:** serial number, asset tag, brand and model. Brand and model have type-ahead lists built from `data/device-database.json`.
+- **Age and warranty:** picking a known model fills the manufacturing year, works out the age, and sets warranty to "Under Warranty" when the device is under 3 years old. You can change warranty by hand.
+- **Scoring:** a half-circle meter shows the score out of 12 as you fill the form.
+- **Decision:** REUSE, DONATE or E-WASTE, with a one-line reason.
+- **Copy results:** copies a formatted table (HTML for Word/Outlook plus a plain-text version) to the clipboard. For Dell and HP it adds a warranty-check link.
+
+## Scoring
+
+Every device starts at full points and loses points per factor.
+
+| Factor | Full | Deduction |
+| --- | --- | --- |
+| Hardware testing | 3 | Fails: -3 |
+| Specification vs SOE | 3 | Exceeds: +1 bonus (4). Below: -3 |
+| Physical condition | 2 | Not reasonable: -2 |
+| Warranty | 2 | Out of warranty: -2 |
+| Age | 2 | 4 years or older: -2. Each year beyond 5: a further -1 off the total |
+
+Primary = hardware + specification + condition (8, or 9 with the bonus). Secondary = warranty + age (4).
+
+| Decision | Rule |
+| --- | --- |
+| REUSE | Total 10 or more, primary 6 or more, secondary 2 or more, **and** passes hardware testing **and** reasonable condition |
+| DONATE | Total 5 to 9, passes hardware testing and reasonable condition |
+| E-WASTE | Anything else, so any device that fails hardware testing or is not in reasonable condition |
+
+The logic is in `calculateScore()` and `updateDecision()` in `script/script.js`; `script/circle-progress.js` replaces `updateDecision()` with the same rules plus the meter styling.
+
+## Requirements
+
+- Any modern browser. The page loads Lucide icons (unpkg), anime.js (cdnjs) and Google Fonts from the internet.
+- For the local server and the database tool: Windows with Windows PowerShell 5.1 (the database tool uses Windows Forms).
+
+## Run it
+
+**Option 1: GitHub Pages.** Open the live page above. The workflow in `.github/workflows/static.yml` publishes the repository on every push to `main`.
+
+**Option 2: local PowerShell server.**
+
+```powershell
+.\Start-WebServer.ps1                 # port 8080, opens your browser
+.\Start-WebServer.ps1 -Port 3000      # another port
+.\Start-WebServer.ps1 -OpenBrowser:$false
+.\Start-WebServer.ps1 -Path "C:\path\to\Ten-Point-Check"
 ```
-10 point check/
-├── index.html                          # Main web application
-├── icon/
-│   ├── logo.png                        # Application logo (place your logo here)
-│   └── logo-info.md                    # Logo integration guide
-├── script/
-│   ├── script.js                       # Application logic
-│   └── circle-progress.js              # Circle progress indicator
-├── style/
-│   └── styles.css                      # Dark purple & neon theme styling
-├── data/
-│   ├── device-database.json            # Device database (brands/models/years)
-│   ├── DeviceDatabaseManager.ps1       # GUI database management tool
-│   ├── Run Database Manager.bat        # Easy launcher for GUI tool
-│   └── README-DatabaseManager.md       # GUI tool documentation
-└── README.md                           # This file
+
+It serves files only from the chosen folder and only on `localhost`. Press Ctrl+C to stop. If the window was closed and the port is still in use:
+
+```powershell
+.\Killlocalhost.ps1 -Port 8080 -WhatIf   # show what would be stopped
+.\Killlocalhost.ps1 -Port 8080           # stop it (asks for confirmation)
 ```
 
-## 🚀 **How to Use**
+**Option 3: any static server**, for example `python -m http.server 8000`. Opening `index.html` straight from disk will not load the device list, because browsers block `fetch()` of local files.
 
-### **1. Web Application**
-- Run "Start-WebServer.ps1" 
-- Or serve via HTTP server: `python -m http.server 8000`
-- Fill in device information and complete assessment
-- Get automatic REUSE/DONATE/E-WASTE recommendation
+## Edit the device list
 
-### **2. Database Management**
-- Navigate to `data/` folder
-- Double-click `Run Database Manager.bat`
-- Use GUI to add/edit/delete device records
-- Changes automatically update the JSON database
+Run `data\Run Database Manager.bat` (or `data\DeviceDatabaseManager.ps1`). Add or delete brands, and add, update or delete models with a 4-digit year. Deletes ask for confirmation. Changes are saved to `data/device-database.json` straight away; reload the web page to see them. More detail: [data/README-DatabaseManager.md](data/README-DatabaseManager.md).
 
-## 🔧 **Key Features**
+The file format:
 
-### **Web Application**
-- ✅ **Device Information Form** - Serial number, asset tag, brand/model selection
-- ✅ **Smart Dropdowns** - Auto-complete from database with year lookup
-- ✅ **12-Point Scoring System** - Automated calculation with visual feedback
-- ✅ **Semi-Circle Progress Indicator** - Real-time score visualization
-- ✅ **Decision Logic** - REUSE/DONATE/E-WASTE with strict criteria
-- ✅ **Age Detection** - Automatic calculation from manufacturing year
-- ✅ **Results Export** - Copy assessment results to clipboard
-- ✅ **Responsive Design** - Works on desktop and mobile devices
-
-### **Database Management**
-- ✅ **GUI Interface** - Windows Forms application for easy management
-- ✅ **CRUD Operations** - Create, Read, Update, Delete device records
-- ✅ **Data Validation** - Prevents invalid entries and data corruption
-- ✅ **Backup Safety** - Confirmation dialogs for destructive operations
-
-## 📊 **Scoring System**
-
-### **Primary Factors (8 points maximum)**
-
-#### Fault Status (3 pts)
-- **Passes hardware testing**: 3 pts
-- **Fails hardware testing**: 0 pts (-3 deduction)
-
-#### Specifications (3 pts)
-- **Exceeds SOE**: 4 pts (+1 bonus)
-- **Meets SOE**: 3 pts
-- **Below SOE**: 0 pts (-3 deduction)
-
-#### Physical Condition (2 pts)
-- **Reasonable**: 2 pts
-- **Not Reasonable**: 0 pts (-2 deduction)
-
----
-
-### **Secondary Factors (4 points maximum)**
-
-#### Warranty Status (2 pts)
-- **Under Warranty**: 2 pts
-- **Out of Warranty**: 0 pts (-2 deduction)
-
-#### Device Age (2 pts)
-- **<4 years**: 2 pts
-- **4-5 years**: 0 pts (-2 deduction)
-- **6+ years**: 0 pts (-2 base deduction, -1 extra per year beyond 5)
-
----
-
-### **Maximum Possible Scores**
-
-| Category | Maximum Points |
-|----------|----------------|
-| **Total Maximum** | 13 points (12 base + 1 bonus from Exceeds SOE) |
-| **Primary Maximum** | 9 points (8 base + 1 bonus) |
-| **Secondary Maximum** | 4 points |
-
----
-
-### **Decision Logic**
-
-#### ✅ REUSE
-**Requirements (ALL must be met):**
-- Total score ≥ 10 points
-- Primary score ≥ 6 points
-- Secondary score ≥ 2 points
-
-#### 🎁 DONATE
-**Requirements (ALL must be met):**
-
-**For score 8-9:**
-- ✓ Passes hardware testing
-- ✓ Reasonable physical condition
-
-**For score 5-7:**
-- ✓ Passes hardware testing
-- ✓ Reasonable physical condition
-
-#### 🗑️ E-WASTE
-**Any of the following:**
-- Score < 5 points
-- Fails hardware testing (regardless of score)
-- Not reasonable physical condition (regardless of score)
-- Does not meet REUSE or DONATE criteria
-
----
-
-### **⚠️ Key Requirements**
-
-> **Critical:** Donation requires **BOTH** conditions to be met:
-> - ✅ Passes hardware testing
-> - ✅ Reasonable physical condition
-
-**Automatic E-WASTE scenarios:**
-- ❌ Devices that fail hardware testing → **Always E-WASTE**
-- ❌ Devices with unreasonable condition → **Always E-WASTE**
-
----
-
-### **Example Scenarios**
-
-| Scenario | Total Score | Fault Status | Physical Condition | Decision |
-|----------|-------------|--------------|-------------------|----------|
-| New device, exceeds SOE | 13 | Passes | Reasonable | **REUSE** |
-| 3-year device, meets SOE | 10 | Passes | Reasonable | **REUSE** |
-| 4-year device, meets SOE | 8 | Passes | Reasonable | **DONATE** |
-| 5-year device, below SOE | 5 | Passes | Reasonable | **DONATE** |
-| Any score | Any | **Fails** | Reasonable | **E-WASTE** |
-| Any score | Any | Passes | **Not Reasonable** | **E-WASTE** |
-| Low score device | 3 | Passes | Reasonable | **E-WASTE** |
-
----
-
-## 🗄️ **Database Structure**
 ```json
 {
-    "last_updated": "2025-09-19T11:34:03.000Z",
-    "version": "2.0",
-    "description": "Device resale date database for asset assessment",
-    "brands": {
-        "Dell": {
-            "Latitude 7440": "2023",
-            "Latitude 5520": "2021",
-            "OptiPlex 7090": "2021"
-        },
-        "HP": {
-            "EliteBook 840 G8": "2021",
-            "ProBook 450 G8": "2021"
-        }
-    }
+  "last_updated": "2025-09-19T11:34:03.000Z",
+  "version": "2.0",
+  "description": "Device resale date database for asset assessment",
+  "brands": {
+    "Dell": { "Latitude 7440": "2023" },
+    "HP":   { "EliteBook 840 G8": "2021" }
+  }
 }
 ```
 
-## 🔄 **Workflow**
+## Project layout
 
-### **Assessment Process**
-1. **Enter device details** - Serial number, asset tag
-2. **Select brand** - Choose from dropdown or type new
-3. **Select model** - Auto-filtered by brand, year auto-fills
-4. **Complete assessment** - Physical condition, fault status, specifications
-5. **Get recommendation** - Automatic REUSE/DONATE/E-WASTE decision
-6. **Export results** - Copy to clipboard for documentation
+```
+index.html                      Main page (form, meter, decision, copy buttons)
+script/script.js                Brand/model look-up, age, scoring, decision
+script/circle-progress.js       Half-circle meter and decision display
+script/clipboard-manager.js     Copy results as HTML/plain text
+script/retro-background.js      Optional background effect (not loaded by index.html)
+style/styles.css                Theme
+data/device-database.json       Brand -> model -> year list
+data/DeviceDatabaseManager.ps1  Windows Forms editor for the list
+data/Run Database Manager.bat   Launcher for the editor
+Start-WebServer.ps1             Local static web server (HttpListener)
+Killlocalhost.ps1               Stops whatever listens on a local port
+docs/                           Clipboard sample, scoring notes, README GIFs
+icon/                           Logo and icon notes
+debug/                          Manual debug checklist
+.github/workflows/static.yml    GitHub Pages deployment
+```
 
-### **Database Management**
-1. **Launch GUI tool** - Double-click batch file in data folder
-2. **Manage brands** - Add new manufacturers
-3. **Manage models** - Add devices with manufacturing years
-4. **Update records** - Modify existing entries
-5. **Delete records** - Remove outdated devices
+## Security notes
 
-## 🛡️ **Technical Details**
+- Everything runs in the browser; nothing you type is sent anywhere. The copy feature only writes to your clipboard, and typed values are HTML-escaped first.
+- Serial numbers and asset tags are not stored. Do not commit real asset registers to this repository: it is public and the whole repository is published to GitHub Pages.
+- `Start-WebServer.ps1` listens on `localhost` only and refuses paths outside the served folder.
+- The batch launcher runs PowerShell with `-ExecutionPolicy Bypass` for that one script.
 
-### **Frontend**
-- **HTML5** with semantic structure
-- **Dark Purple & Neon Theme** - Modern cyberpunk-inspired design
-- **CSS Custom Properties** for consistent theming
-- **Vanilla JavaScript** for functionality
-- **Semi-Circle Progress Indicator** with real-time updates
-- **JSON** for data persistence
+## Licence
 
-### **Backend**
-- **PowerShell** GUI application with Windows Forms
-- **File-based** JSON database
-- **Client-side** processing (no server required)
-
-### **Browser Compatibility**
-- Modern browsers with ES6 support
-- Chrome, Firefox, Safari, Edge
-- Mobile responsive design
-
-## 🎉 **Getting Started**
-
-### **Quick Start**
-1. **Download/clone** the project
-2. **RUN Start-WebServer.ps1** to start and open webservice
-3. **Start assessing devices** immediately
-4. **Use sample data** already in the database
-
-### **Adding Your Devices**
-1. **Open database manager** (`data/Run Database Manager.bat`)
-2. **Add your brands and models**
-3. **Refresh web application** to see new options
-4. **Begin assessments** with your device inventory
-
-## 📋 **Sample Data Included**
-- **Dell**: Latitude series, OptiPlex, Inspiron, XPS
-- **HP**: EliteBook, ProBook, Pavilion, ZBook
-- **Apple**: MacBook Pro, MacBook Air, iMac
-- **Lenovo**: ThinkPad series, IdeaPad, Legion
-- **Samsung**: Galaxy Book series, Notebook
-- **Microsoft**: Surface Pro series
-- **ASUS**: ZenBook, VivoBook, ROG series
-- **Nokia**: Various models
-- **Oppo**: Mobile device series
-
----
-
-**🎯 Ready to start assessing your devices with professional-grade evaluation tools!**
+No licence file is included yet.
