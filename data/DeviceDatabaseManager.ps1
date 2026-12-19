@@ -15,7 +15,7 @@ $script:CurrentModel = $null
 function Initialize-Database {
     if (-not (Test-Path $script:DatabasePath)) {
         $initialData = @{
-            last_updated = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            last_updated = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
             version = "2.0"
             description = "Device resale date database for asset assessment"
             brands = @{}
@@ -44,7 +44,7 @@ function Save-Database {
     try {
         # Convert to hashtable for easier manipulation
         $hash = @{
-            last_updated = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
+            last_updated = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
             version = $script:DatabaseData.version
             description = $script:DatabaseData.description
             brands = @{}
@@ -199,10 +199,11 @@ function Delete-Model {
         $script:DatabaseData.brands.$script:CurrentBrand.PSObject.Properties.Remove($script:CurrentModel)
         
         if (Save-Database) {
+            $deletedModel = $script:CurrentModel
             $script:CurrentModel = $null
             Refresh-ModelsList
             Clear-ModelForm
-            $labelStatus.Text = "Deleted model: $script:CurrentModel"
+            $labelStatus.Text = "Deleted model: $deletedModel"
         }
     }
 }
